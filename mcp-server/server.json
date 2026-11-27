@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.26048608982lp-ai/gamenumerics",
-  "description": "Game numerical design & balance auditing MCP server — 17 deterministic tools, zero LLM guessing.",
+  "description": "Game numerical design & balance auditing MCP server — 26 deterministic tools, zero LLM guessing.",
   "repository": {
     "url": "https://github.com/26048608982lp-ai/gamenumerics",
     "source": "github"
   },
-  "version": "0.1.2",
+  "version": "0.1.10",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "mcp-server-gamenumerics",
-      "version": "0.1.2",
+      "version": "0.1.10",
       "transport": {
         "type": "stdio"
       },

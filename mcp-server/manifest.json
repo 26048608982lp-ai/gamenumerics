@@ -2,8 +2,8 @@
   "manifest_version": "0.3",
   "name": "gamenumerics",
   "display_name": "GameNumerics — Game Balance Auditing",
-  "version": "0.1.2",
-  "description": "17 deterministic tools for game numerical design & balance auditing: import xlsx config tables, audit growth curves, simulate battle/gacha, and reverse-engineer spreadsheet formulas — zero LLM guessing.",
+  "version": "0.1.10",
+  "description": "25 deterministic tools for game numerical design & balance auditing: import xlsx config tables, audit growth curves, simulate battle/gacha, and reverse-engineer spreadsheet formulas — zero LLM guessing.",
   "author": {
     "name": "26048608982lp-ai",
     "url": "https://github.com/26048608982lp-ai/gamenumerics"
@@ -33,275 +33,108 @@
   },
   "tools": [
     {
-      "name": "import_xlsx",
-      "description": "Import a local xlsx file and create a workspace: dual-row header merge, numeric column pattern detection (arithmetic/geometric/constant)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "xlsxPath": {
-            "type": "string",
-            "description": "Absolute path to the local xlsx file"
-          }
-        },
-        "required": [
-          "xlsxPath"
-        ]
-      }
-    },
-    {
-      "name": "list_workspaces",
-      "description": "List all available workspaces under the workspaces root",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": []
-      }
-    },
-    {
-      "name": "set_workspace",
-      "description": "Switch the current workspace; subsequent numeric tools operate on it",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Workspace name from list_workspaces"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      }
-    },
-    {
       "name": "list_tables",
-      "description": "List all numeric tables in the current workspace (name/module/rows/columns)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "module": {
-            "type": "string",
-            "description": "Optional module filter"
-          }
-        },
-        "required": []
-      }
+      "description": "列出当前工作区的全部数值表清单：表名、所属模块、行数、列名。回答数值问题前先用它定位要查哪张表、有哪些列可用。"
     },
     {
       "name": "read_table",
-      "description": "Read rows from a table with column selection, filtering, and pagination",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "type": "string",
-            "description": "Table name from list_tables"
-          },
-          "limit": {
-            "type": "number",
-            "description": "Row limit (default 20)"
-          }
-        },
-        "required": [
-          "table"
-        ]
-      }
+      "description": "读取工作区内指定数值表的数据行。支持列选择、条件过滤（eq/ne/gt/gte/lt/lte/contains）、分页（offset/limit，默认前 20 行）。先用 list_tables 拿到表名和列名。"
     },
     {
       "name": "battle_simulate",
-      "description": "Deterministic battle simulation: player vs enemy panel trade-off, kill turns, bite ratio, Monte Carlo win rate",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "player": {
-            "type": "object",
-            "description": "Player panel: attack/hp/critRate/critDamage/attackSpeed"
-          },
-          "enemy": {
-            "type": "object",
-            "description": "Enemy panel: hp/damage"
-          }
-        },
-        "required": [
-          "player",
-          "enemy"
-        ]
-      }
+      "description": "战斗模拟：玩家面板 × 敌人面板的对拼计算（确定性引擎，非 LLM 估算）。返回击杀刀数、被击刀数、咬合比 killRatio、评级（easy/balanced/tight/impossible）、期望 DPS；可选 Monte Carlo 胜率。用于改数值后评估战斗咬合变化。与 simulate_battle 的区别：本工具是 1v1 面板对拼快查，simulate_battle 是多单位回合制状态机（阵容/技能/词条）。"
     },
     {
       "name": "simulate_gacha",
-      "description": "Gacha probability: tiered pools and pity-based drawing with Monte Carlo simulation",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "mode": {
-            "type": "string",
-            "description": "tiers or pity"
-          }
-        },
-        "required": [
-          "mode"
-        ]
-      }
+      "description": "概率模拟（确定性引擎）：mode=tiers 模拟无保底分层概率池（rogue 技能三选一、宝箱品质掉落）N 次抽取的各层次数分布与分位；mode=pity 模拟带保底的抽卡（基础概率+软/硬保底，可选 UP 歪池/大保底/井）抽数分布与期望。pity 参数三级解析：①显式参数 > ②项目池配置（gacha confirmed 优先、monetization gachaProducts 兜底——传 projectId 或绑定会话项目）> ③裸参数必填；assumptions 逐参声明来源。与 audit_gacha_pool 的区别：本工具是规划视角（输入 pity/featured 等方案参数模拟抽样分布，面向「帮我模拟这套保底设计」），audit_gacha_pool 是配置审计视角（输入完整卡池配置 JSON 做校验+公示概率+获取分布+双口径核对，面向「审这个池子配得对不对」）。"
     },
     {
       "name": "compute_power",
-      "description": "Attribute panel to power rating via the EHP×EDPS analytical model, with marginal value per attribute",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "attrs": {
-            "type": "object",
-            "description": "Attribute panel (attack/hp/critRate/critDamage)"
-          }
-        },
-        "required": [
-          "attrs"
-        ]
-      }
+      "description": "战力计算（确定性引擎，EHP（有效生命）×EDPS（有效每秒输出）开方模型）：输入属性面板（中文键如 攻击/体力/暴击率/暴击伤害），返回战力、EDPS、EHP 与各属性边际价值。工作区属性体系为 pricingModel=\"dual-channel\"（双伤害通道体系）时按双通道计价：EDPS=攻侧 max(物理,法术)×词条乘子、EHP=防侧均值×词条乘子、战力=√S（combatPower=S 与四通道分解 channels 同步返回）；基础属性整体×k 时战力精确×k（等比一致）。公式参数三级解析：显式参数 > 项目 battle 产物 > 缺省（assumptions 逐参声明来源）。工作区存在 attribute-system.json 时按定义计价（自定义属性进边际表）。用于对比改数值前后的战力变化。"
     },
     {
       "name": "power_curve",
-      "description": "Batch power curve over a growth table (level → power), with shape summary",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "type": "string",
-            "description": "Growth table name"
-          }
-        },
-        "required": [
-          "table"
-        ]
-      }
+      "description": "战力曲线（批量）：读成长表逐行（可采样）属性面板调 computePowerStats，一次产出「等级→战力」全曲线与形态摘要（首/中位/末档战力、成长倍率、形态判定：匀速/后期加速/台阶断点）。属性列自动按常用名识别（攻击/攻击力→attack、体力/生命→hp、防御→defense、攻速/速度→speed、暴击率→crit；工作区属性定义内的自定义键亦可自动识别），识别不到时用 columns 显式指定。公式参数三级解析与 compute_power 同源（显式参数 > 项目 battle 产物 > 缺省，assumptions 声明）。适合全曲线分析与成长×装备联合推导，替代多次单点 compute_power。"
     },
     {
       "name": "eval_formula",
-      "description": "Deterministically evaluate a numeric formula expression (arithmetic/power/parentheses/variables)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "expression": {
-            "type": "string",
-            "description": "Formula expression"
-          }
-        },
-        "required": [
-          "expression"
-        ]
-      }
+      "description": "确定性求值数值公式（四则/幂/括号/变量，支持中文变量名；白名单函数 round/min/max/ceil/floor——round 为半上取整向 +∞）。用于验证锚点公式、快速算数——数值永远由引擎算而非估算。"
     },
     {
       "name": "audit_column",
-      "description": "Column audit: recompute each row against an anchor formula and report deviations (hand-tuned breakpoints)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "type": "string",
-            "description": "Table name"
-          },
-          "column": {
-            "type": "string",
-            "description": "Column to audit"
-          },
-          "expression": {
-            "type": "string",
-            "description": "Expected formula (x = varColumn value)"
-          }
-        },
-        "required": [
-          "table",
-          "column",
-          "expression"
-        ]
-      }
+      "description": "列审计（对账）：用锚点公式重算指定列的每一行（变量 x=varColumn 该行值，i=行序），报告偏离公式超过阈值（默认 1%）的行——识别成长曲线的手调断点。先看 list_tables 的 columnPatterns 了解列的既有模式。"
     },
     {
       "name": "infer_column_rule",
-      "description": "Reverse-infer a column's generation rule (Theil-Sen robust fitting for linear/geometric/power-law curves)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "type": "string",
-            "description": "Table name"
-          },
-          "column": {
-            "type": "string",
-            "description": "Numeric column to infer"
-          }
-        },
-        "required": [
-          "table",
-          "column"
-        ]
-      }
+      "description": "列规则推断（确定性拟合，逆向分析的起点）：对指定数值列拟合三大曲线族（等差/等比/幂律），返回最优规则——参数、吻合占比 fitPct、可直接使用的表达式——以及偏离规则的断点行（疑似手调）。分析成长/消耗曲线的构成规律先用它；得到规则后把 expression 交给 audit_column 复核，或用 write_table 的 apply_curve 按规则整列重算。"
     },
     {
       "name": "infer_table_relation",
-      "description": "Infer derived column relations (base × coefficient structures) within a table",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "type": "string",
-            "description": "Table name"
-          }
-        },
-        "required": [
-          "table"
-        ]
-      }
+      "description": "表内列间派生关系推断（确定性拟合）：判断「B 列 ≈ A 列 × k」的系数关系并标出偏离行（取整容限内免误报），或对整表数值列两两配对、自动发现基准锚点列与各列系数。还原「各装备属性 = 基准 × 装备系数」这类生成结构时用；发现系数后可与系数表（如 read_table 装备划分）对照确认同源性。列内时序规律（随行序怎么走）用 infer_column_rule，本工具管列与列的结构。"
     },
     {
       "name": "grade_workspace",
-      "description": "Grade the workspace's numeric-table regularity (A/B/C levels with coverage rates)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": []
-      }
+      "description": "工作区分级（逆向接入第一步）：按输入契约三级分档扫描全部表——A 规范（双行表头点分列名比例/列生成模式命中率达标）、B 半规范（单行中文表头）、C 裸表（英文驼峰/无中文语义表头），输出工作区判级、逐表分级、覆盖率与孤儿表初判（无外键候选列且无角色候选信号）。分级结果可用 save_structure 固化到 structure.json。"
     },
     {
       "name": "profile_table",
-      "description": "Single-table structural profile: types, monotonicity, primary-key candidates, role candidates",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "type": "string",
-            "description": "Table name"
-          }
-        },
-        "required": [
-          "table"
-        ]
-      }
+      "description": "单表画像（确定性统计，无 LLM）：行数、列类型分布、枚举度（distinct/行数）、单调性（递增/递减/无）、主键候选（唯一且非空列）、累计列校验（某列≈另一列逐行前缀和，取整容差）、角色候选（growth=有等级列且存在等差模式列；master_data=有索引/序号类列；cost=累计列校验成立）。逆向理解单表结构先用它，结论可经 save_structure 固化。"
     },
     {
       "name": "infer_foreign_keys",
-      "description": "Infer foreign-key relations between tables via value-domain containment",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "topN": {
-            "type": "number",
-            "description": "Max candidates (default 20)"
-          }
-        },
-        "required": []
-      }
+      "description": "表间外键推断（值域包含检测，确定性）：from 列非空值域 ⊆ to 列值域、悬挂率 <5% 才成立，from 非空值 ≥3 防巧合；confidence = (1-悬挂率)×值域大小因子。输出候选关系边（kind=foreign_key，不写入，供用户确认后经 save_structure 固化）。可指定 fromTable/toTable 定向检测；缺省全表两两扫描（输出按置信度排序的 topN 防爆炸）。"
     },
     {
       "name": "read_memory",
-      "description": "Read the workspace memory files (PROFILE.md / facts.md)",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": []
-      }
+      "description": "读取工作区全部项目记忆（项目画像 PROFILE.md + 事实流 facts.md）。回答与历史结论相关的问题前先查记忆。"
+    },
+    {
+      "name": "simulate_battle",
+      "description": "回合制战斗模拟（确定性状态机，非 LLM 估算）：多单位阵容 A vs B 的单局逐事件模拟或小批量 Monte Carlo 胜率——支持技能循环（冷却/充能/能量门槛）、词条乘区触发、前后排站位（first 打前排/back 切后排）、持续效果（attr-mod 增益/dot 持续伤害/hot 持续恢复）、PVE 多波次（waves）、SLG 兵种克制、熔断观测（无限连诚实终态 draw）。阵容三级解析：①显式 unitsA/unitsB > ②工作区表装载（成长表/敌人表/技能池/天赋，规划工作区跳过）> ③BATTLE_FORM_PRESETS 缺省（form/maxTurns/actionOrder/伤害公式/card 能量缺省包），assumptions 逐参声明来源。与 battle_simulate 的区别：本工具是多单位回合制状态机（阵容/技能/词条），battle_simulate 是 1v1 面板对拼快查。"
+    },
+    {
+      "name": "audit_balance",
+      "description": "批量平衡审计编排（确定性引擎，四模式）：by-level 逐等级胜率曲线+断崖检测 / by-stage 逐关卡扫表（难度系数已入面板口径）/ matrix 流派×胜率矩阵+dominance 点名（win-matrix 矩阵卡片载荷）/ by-skill 技能期望贡献对比（DPR（每回合伤害）/EHR（每回合期望治疗）冷却摊销排名+离群）。输入三级解析：①显式 cells/builds/skills > ②工作区表装载（成长/敌人/关卡/技能池/天赋表，规划工作区跳过）> ③BATTLE_FORM_PRESETS 缺省，assumptions 逐参声明来源。与 simulate_battle 的区别：本工具是批量审计编排（逐级/逐关/矩阵/技能对比），simulate_battle 是单局/小批量模拟。"
+    },
+    {
+      "name": "audit_gacha_pool",
+      "description": "卡池配置审计（确定性引擎）：输入完整卡池配置 JSON → ①配置校验（概率守恒（合计 Σ=100%）/分段曲线单调/禁出与 UP 冲突/兜底格定义等，校验不过即整体拒绝并定位到项）→ ②精确推演产出公示概率（各品质综合概率）与新号获取目标英雄的抽数分布（平均/P50/P90/P99/最多）与成本期望 → ③MC 多号模拟交叉核对（4.5 倍标准误门，偏差超限逐项标红）。支持分格模型（品质×物品类型，碎片不出品质）、四段保底曲线（冷却/常规/递增/硬保底）、UP 保底/定轨/兑换三层独立开关、禁出剔除守恒、整数概率种子可复现。审计须知：无兑换保底（spark）的池须传 maxPulls 指定推演窗口，否则引擎拒绝缺省深度；UP 池若 UP 英雄格内无非 UP 候选且 UP 比例 <100%，会触发 GA-16 校验错误（ok:false + issues 结构化返回）。与 simulate_gacha 的区别：本工具是配置审计视角（审这个池子配得对不对），simulate_gacha 是规划视角（帮我模拟这套保底设计）。"
+    },
+    {
+      "name": "audit_lines",
+      "description": "养成线与产出结构审计（确定性引擎，三模式）：①compareLineValue 养成线性价比横向对比——输入多线段序列（收益增量 × 三档玩家天数），产出全程性价比与分段边际曲线排名（average 档判定主口径），标 low-value（<中位数一半，死内容候选）/dominant（>中位数两倍，被迫单线警告）；②outputStructure 产出投放结构审计——输入投放项清单（日均产出 + 可选通道标注 precision 商城/bundle 宝箱/basic 日常兜底/endgame 验证玩法），判缺 basic（critical 免费玩家无兜底）/缺 endgame（warning 正循环断裂）/通道占比超限；未标注项只计数披露不参与判定；③costJumps 养成成本跳变检测——输入逐级成本序列，相邻环比 >2 记跳变点，段边界后首级=info（预期分水岭）、段中间=warning（玩家感知莫名变难）。SLG 资源产线接线：outputStructure 模式的 entries 可由引擎预设 slgOutputEntries(hqLevel) 的投放清单直传（建筑产出/采集=basic、资源箱=bundle、掠夺=endgame）。与 audit_gacha_pool 的区别：本工具审养成线与产出结构（线性价比/投放通道/成本节奏），不审卡池配置。"
+    },
+    {
+      "name": "get_genre_template",
+      "description": "品类数值模板一键组装（确定性引擎直接计算，非 LLM 估算）：按 gameForm 生成该品类的四模块起点方案（battle 战斗 + progression 养成 + gacha 卡池 + level 关卡）——各模块 intent 预设直算可跑，摘要含关键数值锚与 assumptions。可用 overrides 逐键覆盖品类默认问卷答案（如 formationSize/gachaStyle/difficultyCurve，值须 ∈ 各模块问卷值域，非法值 fail-fast 中文报错；19 键之外的未知键组装侧静默忽略——只传问题话术里的诉求键即可，品类默认已含常见诉求如主线波次/星级主轴）。适用：「给我一套数值卡牌的起点方案」「按 XX 品类出一版四模块数值骨架」。与 plan_module 的区别：本工具是跨模块整包直接计算（不写入、不做跨模块校验链），plan_module 是单模块 LLM 建模确认流。"
+    },
+    {
+      "name": "list_workspaces",
+      "description": "列出全部可用工作区（位于本机工作区根，GND_WORKSPACES_DIR 环境变量控制，缺省 ~/.gamenumerics/workspaces）。切换工作区用 set_workspace。"
+    },
+    {
+      "name": "set_workspace",
+      "description": "切换当前工作区（后续全部数值工具调用均作用于它）。name 须来自 list_workspaces 的列表。"
+    },
+    {
+      "name": "import_xlsx",
+      "description": "从本地 xlsx / CSV 文件（绝对路径）导入并创建工作区：读取工作簿全部 sheet（CSV 为单 sheet；UTF-8 编码，BOM 推荐——无 BOM 的非 ASCII 内容将明确拒绝而非乱码入库；逗号/分号分隔符自动识别）（或 sheets 参数指定子集），前导噪音行（# 注释行/空行/合并标题行）自动跳过，双行表头自动合并为「父.子」复合列名，数值列自动识别等差/等比/常数模式，装配为规范化 tables/*.json + workspace.json 并设为当前工作区。headerRows 缺省由启发式探测（结果随摘要回显，探测失误可显式指定 1/2 重试；噪音行跳过数随 noiseRowsSkipped 回显）；同名工作区整体覆盖重建。mode=check 只做九规则格式检查（表头结构/类型合法性/外部工作簿引用/公式结构一致性——含公式矩阵 cell.f），不建工作区，返回 findings 清单。导入后即可用 list_tables / read_table / audit_column / export_table 等工具审计导出。"
+    },
+    {
+      "name": "export_table",
+      "description": "导出当前工作区的数值表为 lua record 数组模块（return { [1] = { Key = v, ... } }）或 JSON 数组文本（format 缺省 lua）。中文列名自动转 [\"列名\"] 字符串键；columns 可选收窄导出列。产物超 1MB 拒绝并引导收窄。先 list_tables 拿表名。"
+    },
+    {
+      "name": "export_baseline",
+      "description": "导出引擎直算产物的数值契约基线（引擎无关 JSON，供游戏项目 CI 断言运行期实现 ≡ 设计期基线）。A 类可断言：damage（伤害采样）/ power_curve（战力曲线，工作区表）/ growth_projection / difficulty_mirror（battle confirmed 产物直传）/ formula_sheet（公式结构契约——每条公式含可执行表达式/人话形态/变量绑定/兜底链/退化分支/引擎直算样例锚，input 不传、全量导出）/ time_lock_curve（养成线时长锁逐级时长与累计时长，P1 起支持可选 milestones 里程碑与 geometric 等比曲线）；B 类参考基准：battle_matrix（胜率矩阵，强制 seed）。产物含输入指纹（FNV-1a）与容差声明，确定性序列化。详见 README「数值契约基线」节。"
+    },
+    {
+      "name": "recon_diff",
+      "description": "跨表对账（L3）：当前工作区两张表按声明键列对齐、值列逐格比对。left 为明细/被检方，right 为基准/主数据方；left 键在 right 缺失 → error（外键断链同构）；值比对容差 = 绝对半格（誊抄取整，缺省 0.5）+ 相对 1e-9。ratio 可声明倍率誊抄（如品质系数 1.4）。leftValues/rightValues 省略时为纯键域对账（FK 形态，多对一引用合法）。先 list_tables 拿表名与列名。"
+    },
+    {
+      "name": "suggest_refs",
+      "description": "引用完整性候选发现：扫描当前工作区全部表，找出「A 表某列的值疑似引用 B 表某键列」的候选映射（值域包含推断，词面相似度仅排序）。候选不是结论——须向用户确认映射后，用 recon_diff 对确认的映射执行零容忍断链扫描。典型流程：suggest_refs 列候选 → 用户确认 → recon_diff 逐对检查（悬挂行即配置断链：关卡表配置的装备等级在装备等级表无对应条目）。"
     }
   ],
   "compatibility": {
